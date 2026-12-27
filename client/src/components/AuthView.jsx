@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Sparkles, Terminal, Zap } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { api, setToken } from '../api.js';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
@@ -70,27 +70,8 @@ export default function AuthView({ onAuth }) {
           <h1>
             Order food with AI — <span>safely, every single time.</span>
           </h1>
-          <p>
-            One commerce backend, one remote MCP server at <code>/mcp</code>, and Genie — our
-            streaming AI assistant with code-enforced diet, allergen, budget, and confirmation
-            guardrails across 120 restaurants and 3,000 dishes.
-          </p>
-          <div className="hero-pills">
-            <div className="hero-pill">
-              <ShieldCheck size={16} color="#4ade80" /> Hard allergen &amp; diet guardrails
-            </div>
-            <div className="hero-pill">
-              <Terminal size={16} color="#fdba74" /> Streamable HTTP MCP server
-            </div>
-            <div className="hero-pill">
-              <Zap size={16} color="#fde047" /> Live order tracking via SSE
-            </div>
-          </div>
         </div>
-
-        <div className="hero-footer">
-          India AI Open · 6 Cities · Bengaluru, Mumbai, Delhi, Hyderabad, Pune, Chennai
-        </div>
+        <div />
       </section>
 
       <section className="auth-panel">
