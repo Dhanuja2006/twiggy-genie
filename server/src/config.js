@@ -24,7 +24,11 @@ export const config = {
   port: Number(process.env.PORT) || 4000,
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-in-production',
-  publicUrl: (process.env.PUBLIC_URL || `http://localhost:${Number(process.env.PORT) || 4000}`).replace(/\/$/, ''),
+  publicUrl: (
+    process.env.PUBLIC_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+    `http://localhost:${Number(process.env.PORT) || 4000}`
+  ).replace(/\/$/, ''),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   orderStepMs: Number(process.env.ORDER_STEP_MS) || 8000,
   highValueThreshold: 2000,
