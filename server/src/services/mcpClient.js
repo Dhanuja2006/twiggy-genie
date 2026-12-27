@@ -7,13 +7,14 @@ import { config } from '../config.js';
  * using the authenticated user's bearer token.
  * Genie uses this exact client so every action goes through the same MCP server contract.
  */
-export async function withMcpClient(token, fn) {
+export async function withMcpClient(token, fn, baseUrl) {
   const client = new Client({
     name: 'twiggy-genie-web-agent',
     version: '1.0.0',
   });
 
-  const mcpUrl = new URL(`${config.publicUrl}/mcp`);
+  const resolvedBase = (baseUrl || config.publicUrl).replace(/\/$/, '');
+  const mcpUrl = new URL(`${resolvedBase}/mcp`);
   const transport = new StreamableHTTPClientTransport(mcpUrl, {
     requestInit: {
       headers: {

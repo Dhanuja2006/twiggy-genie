@@ -17,9 +17,13 @@ export default function ProfileModal({ user, token, onClose, onSaved, onLogout }
   const [error, setError] = useState('');
 
   const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  const isLocalDev =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const mcpUrl = apiBase
     ? `${apiBase}/mcp`
-    : `${window.location.protocol}//${window.location.hostname}:4000/mcp`;
+    : isLocalDev
+      ? `${window.location.protocol}//${window.location.hostname}:4000/mcp`
+      : `${window.location.origin}/mcp`;
   const mcpConfig = JSON.stringify(
     {
       mcpServers: {

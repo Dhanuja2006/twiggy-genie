@@ -45,7 +45,48 @@ export function formatOrderForClient(order) {
   };
 }
 
+/**
+ * Serverless-safe automatic simulator sync:
+ * Advances an order's lifecycle based on elapsed wall-clock time since creation
+ * (ORDER_STEP_MS per step) so orders progress automatically even on Vercel Serverless
+ * where background setInterval timers are frozen between requests.
+ */
+export async function syncOrderStatus(orderDoc) {
+  if (!orderDoc || orderDoc.status === 'CANCELLED' || orderDoc.status === 'DELIVERED') {
+    return orderDoc;
+  }
+
+  const createdMs = new Date(orderDoc.createdAt || Date.now()).getTime();
+  const stepMs = Math.max(1000, config.orderStepMs);
+  const elapsedSteps = Math.floor((Date.now() - createdMs) / stepMs);
+  const targetIdx = Math.min(elapsedSteps, ORDER_STATUSES.length - 1);
+  const currentIdx = ORDER_STATUSES.indexOf(orderDoc.status);
+
+  if (currentIdx === -1 || targetIdx <= currentIdx) {
+    return orderDoc;
+  }
+
+  const isMongooseDoc = typeof orderDoc.save === 'function';
+  const doc = isMongooseDoc ? orderDoc : await Order.findById(orderDoc._id);
+  if (!doc || doc.status === 'CANCELLED' || doc.status === 'DELIVERED') return doc;
+
+  for (let idx = currentIdx + 1; idx <= targetIdx; idx++) {
+    const st = ORDER_STATUSES[idx];
+    doc.timeline.push({
+      status: st,
+      timestamp: new Date(createdMs + idx * stepMs),
+      note: STATUS_NOTES[st] || st,
+    });
+  }
+  doc.status = ORDER_STATUSES[targetIdx];
+  await doc.save();
+  emitOrderUpdate(doc);
+  return doc;
+}
+
 export function startOrderSimulation(orderId) {
+  // On Vercel Serverless, wall-clock syncOrderStatus handles progression reliably.
+  if (process.env.VERCEL) return;
   stopOrderSimulation(orderId);
 
   const timer = setInterval(async () => {

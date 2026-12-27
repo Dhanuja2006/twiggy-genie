@@ -54,6 +54,21 @@ export default function App() {
     });
   }, [user, token]);
 
+  // Serverless fallback: poll active orders every 5s so time-based simulator updates show smoothly even after SSE timeout
+  const hasActiveOrder = orders.some((o) => !['DELIVERED', 'CANCELLED'].includes(o.status));
+  useEffect(() => {
+    if (!user || !token || !hasActiveOrder) return;
+    const id = setInterval(() => {
+      api
+        .getOrders()
+        .then((data) => {
+          if (Array.isArray(data.orders)) setOrders(data.orders);
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [user, token, hasActiveOrder]);
+
   const handleAuth = (newUser, newToken) => {
     setTokenState(newToken);
     setUser(newUser);

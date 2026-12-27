@@ -25,6 +25,16 @@ app.use(
 );
 app.use(express.json({ limit: '2mb' }));
 
+// Ensure MongoDB connection is ready on every request (idempotent for serverless cold starts)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // Health check
 app.get('/api/health', async (req, res) => {
   try {
@@ -32,13 +42,16 @@ app.get('/api/health', async (req, res) => {
       Restaurant.estimatedDocumentCount(),
       Dish.estimatedDocumentCount(),
     ]);
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const baseUrl = host ? `${proto}://${host}` : config.publicUrl;
     return res.json({
       status: 'ok',
       service: 'twiggy-genie',
       restaurants,
       dishes,
-      mcp_endpoint: `${config.publicUrl}/mcp`,
-      eval_token_endpoint: `${config.publicUrl}/api/eval/token`,
+      mcp_endpoint: `${baseUrl}/mcp`,
+      eval_token_endpoint: `${baseUrl}/api/eval/token`,
       agent: getActiveLlmProvider(),
     });
   } catch (err) {
@@ -87,8 +100,13 @@ async function start() {
   });
 }
 
-start().catch((err) => {
-  console.error('[server] Failed to start:', err);
-  process.exit(1);
-});
+// Export Express app for Vercel Serverless; only bind a port when running standalone.
+export default app;
+
+if (!process.env.VERCEL) {
+  start().catch((err) => {
+    console.error('[server] Failed to start:', err);
+    process.exit(1);
+  });
+}
 

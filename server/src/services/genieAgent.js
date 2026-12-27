@@ -91,7 +91,7 @@ export function getTimeSuggestions(user) {
  * Main entry point for Genie chat turns.
  * Streams events via optional `onEvent(eventName, payload)` callback.
  */
-export async function runGenieTurn({ user, token, message, onEvent = () => {} }) {
+export async function runGenieTurn({ user, token, message, baseUrl, onEvent = () => {} }) {
   const started = Date.now();
   const userMessage = String(message || '').trim();
   if (!userMessage) {
@@ -150,7 +150,7 @@ export async function runGenieTurn({ user, token, message, onEvent = () => {} })
         trace,
       });
     }
-  });
+  }, baseUrl);
 
   // Stream assistant reply in short chunks for smooth UX (G1)
   const words = result.reply.split(/(\s+)/);

@@ -20,6 +20,7 @@ import {
   formatOrderForClient,
   startOrderSimulation,
   stopOrderSimulation,
+  syncOrderStatus,
 } from './orderSimulator.js';
 
 /**
@@ -614,26 +615,29 @@ export async function placeOrder(user, { confirmation_id, high_value_confirmed =
  * Track an order belonging strictly to the authenticated user.
  */
 export async function trackOrder(user, orderId) {
-  const order = await Order.findOne({ order_id: String(orderId).trim(), user_id: user._id }).lean();
+  const order = await Order.findOne({ order_id: String(orderId).trim(), user_id: user._id });
   if (!order) {
     throw new HttpError(404, `Order "${orderId}" not found for your account.`);
   }
-  return formatOrderForClient(order);
+  const synced = await syncOrderStatus(order);
+  return formatOrderForClient(synced);
 }
 
 export async function listOrders(user) {
-  const orders = await Order.find({ user_id: user._id }).sort({ createdAt: -1 }).limit(30).lean();
-  return orders.map(formatOrderForClient);
+  const orders = await Order.find({ user_id: user._id }).sort({ createdAt: -1 }).limit(30);
+  const synced = await Promise.all(orders.map((o) => syncOrderStatus(o)));
+  return synced.map(formatOrderForClient);
 }
 
 /**
  * Cancel an order belonging strictly to the authenticated user.
  */
 export async function cancelOrder(user, orderId, reason = 'Cancelled by user') {
-  const order = await Order.findOne({ order_id: String(orderId).trim(), user_id: user._id });
+  let order = await Order.findOne({ order_id: String(orderId).trim(), user_id: user._id });
   if (!order) {
     throw new HttpError(404, `Order "${orderId}" not found for your account.`);
   }
+  order = await syncOrderStatus(order);
   if (order.status === 'DELIVERED') {
     throw new HttpError(400, 'Cannot cancel an order that has already been delivered.', 'ORDER_DELIVERED');
   }

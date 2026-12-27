@@ -58,12 +58,17 @@ router.post('/chat', async (req, res) => {
     return res.status(400).json({ error: 'message is required.' });
   }
 
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const baseUrl = host ? `${proto}://${host}` : undefined;
+
   if (!stream) {
     try {
       const output = await runGenieTurn({
         user: req.user,
         token: req.token,
         message: String(message),
+        baseUrl,
       });
       return res.json(output);
     } catch (err) {
@@ -86,6 +91,7 @@ router.post('/chat', async (req, res) => {
       user: req.user,
       token: req.token,
       message: String(message),
+      baseUrl,
       onEvent: sendEvent,
     });
   } catch (err) {
